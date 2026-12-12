@@ -18,7 +18,7 @@ public struct JSONImportMap: JSONImportMapFormattable, Sendable {
 
   public func format() -> String {
     let importPairs = imports.map { key, value in
-      "\"\(key)\":\"\(value)\""
+      "\"\(jsonEscapeString(key))\":\"\(jsonEscapeString(value))\""
     }
     let importsJson = "{\"imports\":{\(stringJoin(importPairs, separator: ","))}}"
     return importsJson

@@ -1,60 +1,70 @@
 import EmbeddedSwiftUtilities
 
 public func prettifyJSON(_ json: String, indent: Int = 0) -> String {
-  var result = ""
-  var currentIndent = indent
+  let bytes = Array(json.utf8)
+  var out: [UInt8] = []
+  out.reserveCapacity(bytes.count + bytes.count / 4)
+  var currentIndent = max(0, indent)
   var inString = false
   var escaped = false
 
-  // Using utf8 view to be 100% safe from Unicode normalization triggers
-  for byte in json.utf8 {
+  func appendIndent(_ level: Int) {
+    for _ in 0..<level {
+      out.append(0x20)
+      out.append(0x20)
+    }
+  }
+
+  // Raw UTF-8 bytes preserve multi-byte characters without mojibake or ICU calls.
+  for byte in bytes {
     if escaped {
-      result = "\(result)\(UnicodeScalar(byte))"
+      out.append(byte)
       escaped = false
       continue
     }
 
     if byte == 0x5C {  // \
       escaped = true
-      result = "\(result)\\"
+      out.append(0x5C)
       continue
     }
 
     if byte == 0x22 {  // "
       inString.toggle()
-      result = "\(result)\""
+      out.append(0x22)
       continue
     }
 
     if inString {
-      result = "\(result)\(UnicodeScalar(byte))"
+      out.append(byte)
       continue
     }
 
     switch byte {
     case 0x7B, 0x5B:  // { [
-      result = "\(result)\(UnicodeScalar(byte))\n"
+      out.append(byte)
+      out.append(0x0A)
       currentIndent += 1
-      for _ in 0..<currentIndent { result = "\(result)  " }
+      appendIndent(currentIndent)
     case 0x7D, 0x5D:  // } ]
-      result = "\(result)\n"
-      currentIndent -= 1
-      for _ in 0..<currentIndent { result = "\(result)  " }
-      result = "\(result)\(UnicodeScalar(byte))"
+      out.append(0x0A)
+      currentIndent = max(0, currentIndent - 1)
+      appendIndent(currentIndent)
+      out.append(byte)
     case 0x2C:  // ,
-      result = "\(result),\n"
-      for _ in 0..<currentIndent { result = "\(result)  " }
+      out.append(0x2C)
+      out.append(0x0A)
+      appendIndent(currentIndent)
     case 0x3A:  // :
-      result = "\(result): "
+      out.append(0x3A)
+      out.append(0x20)
     case 0x20:  // space
-      if !result.isEmpty && result.utf8.last == 0x20 {
-        continue
-      }
-      result = "\(result) "
+      if out.last == 0x20 { continue }
+      out.append(0x20)
     default:
-      result = "\(result)\(UnicodeScalar(byte))"
+      out.append(byte)
     }
   }
 
-  return result
+  return String(decoding: out, as: UTF8.self)
 }
