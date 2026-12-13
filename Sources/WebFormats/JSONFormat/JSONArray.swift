@@ -34,7 +34,7 @@ extension String: JSONFormattable {
 
 extension Double: JSONFormattable {
   public func format() -> String {
-    return doubleToString(self)
+    return jsonDoubleToString(self)
   }
 }
 
