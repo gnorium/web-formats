@@ -2,6 +2,7 @@ import EmbeddedSwiftUtilities
 
 public enum JSON: JSONFormattable, @unchecked Sendable {
   case string(String)
+  case int(Int64)
   case number(Double)
   case bool(Bool)
   case null
@@ -12,8 +13,10 @@ public enum JSON: JSONFormattable, @unchecked Sendable {
     switch self {
     case .string(let str):
       return "\"\(jsonEscapeString(str))\""
+    case .int(let num):
+      return int64ToString(num)
     case .number(let num):
-      return doubleToString(num)
+      return jsonDoubleToString(num)
     case .bool(let b):
       return b ? "true" : "false"
     case .null:
@@ -32,38 +35,31 @@ public enum JSON: JSONFormattable, @unchecked Sendable {
 // Convenience constructors from Swift types
 extension JSON {
   public init(_ value: String) { self = .string(value) }
-  public init(_ value: Int) { self = .number(Double(value)) }
+  public init(_ value: Int) { self = .int(Int64(value)) }
+  public init(_ value: Int64) { self = .int(value) }
   public init(_ value: Double) { self = .number(value) }
   public init(_ value: Bool) { self = .bool(value) }
   public init(_ value: [JSON]) { self = .array(value) }
   public init(_ value: [(String, JSON)]) { self = .object(value) }
 
-  public init(_ value: [String: String]) {
-    var pairs: [(String, JSON)] = []
-    for (key, val) in value { pairs.append((key, .string(val))) }
-    self = .object(pairs)
-  }
-  
   public init(_ value: [String]) {
     self = .array(value.map { .string($0) })
   }
-  
+
   public init(_ value: [Int]) {
-    self = .array(value.map { .number(Double($0)) })
+    self = .array(value.map { .int(Int64($0)) })
   }
-  
+
+  public init(_ value: [Int64]) {
+    self = .array(value.map { .int($0) })
+  }
+
   public init(_ value: [Double]) {
     self = .array(value.map { .number($0) })
   }
-  
+
   public init(_ value: [Bool]) {
     self = .array(value.map { .bool($0) })
-  }
-
-  public init(_ value: [String: Int]) {
-    var pairs: [(String, JSON)] = []
-    for (key, val) in value { pairs.append((key, .number(Double(val)))) }
-    self = .object(pairs)
   }
 }
 
@@ -76,7 +72,7 @@ extension JSON: ExpressibleByFloatLiteral {
 }
 
 extension JSON: ExpressibleByIntegerLiteral {
-  public init(integerLiteral value: Int) { self = .number(Double(value)) }
+  public init(integerLiteral value: Int) { self = .int(Int64(value)) }
 }
 
 extension JSON: ExpressibleByBooleanLiteral {

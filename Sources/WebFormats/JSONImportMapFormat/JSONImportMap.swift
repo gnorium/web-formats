@@ -6,12 +6,6 @@ import EmbeddedSwiftUtilities
 public struct JSONImportMap: JSONImportMapFormattable, Sendable {
   let imports: [(String, String)]
 
-  public init(imports: [String: String]) {
-    var pairs: [(String, String)] = []
-    for (key, val) in imports { pairs.append((key, val)) }
-    self.imports = pairs
-  }
-
   public init(imports: [(String, String)]) {
     self.imports = imports
   }
@@ -21,6 +15,6 @@ public struct JSONImportMap: JSONImportMapFormattable, Sendable {
       "\"\(jsonEscapeString(key))\":\"\(jsonEscapeString(value))\""
     }
     let importsJson = "{\"imports\":{\(stringJoin(importPairs, separator: ","))}}"
-    return importsJson
+    return scriptSafeJSON(importsJson)
   }
 }

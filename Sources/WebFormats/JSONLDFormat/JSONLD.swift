@@ -51,7 +51,7 @@ public struct JSONLD: ExpressibleByDictionaryLiteral, JSONLDFormattable, @unchec
   }
 
   public func format() -> String {
-    properties.format()
+    scriptSafeJSON(properties.format())
   }
 }
 
