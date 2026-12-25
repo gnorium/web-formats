@@ -66,9 +66,26 @@
       self.themeColor = themeColor
     }
 
+    private static func parseImageResources(_ raw: Any?) -> [ImageResource]? {
+      guard let rawArray = raw as? [Any] else { return nil }
+      return rawArray.compactMap { entry in
+        guard let iconDict = entry as? [String: Any],
+          let src = iconDict["src"] as? String
+        else { return nil }
+        return ImageResource(
+          src: src,
+          sizes: iconDict["sizes"] as? String,
+          type: iconDict["type"] as? String,
+          purpose: iconDict["purpose"] as? String
+        )
+      }
+    }
+
     public init(dict: [String: Any]) {
       self.backgroundColor = dict["background_color"] as? String
-      self.categories = dict["categories"] as? [String]
+      if let categoriesArray = dict["categories"] as? [Any] {
+        self.categories = categoriesArray.compactMap { $0 as? String }
+      }
       self.description = dict["description"] as? String
       if let dirStr = dict["dir"] as? String {
         self.dir = WAMTextDirection(rawValue: dirStr)
@@ -76,17 +93,7 @@
       if let displayStr = dict["display"] as? String {
         self.display = WAMDisplayMode(rawValue: displayStr)
       }
-      if let iconsArray = dict["icons"] as? [[String: Any]] {
-        self.icons = iconsArray.compactMap { iconDict in
-          guard let src = iconDict["src"] as? String else { return nil }
-          return ImageResource(
-            src: src,
-            sizes: iconDict["sizes"] as? String,
-            type: iconDict["type"] as? String,
-            purpose: iconDict["purpose"] as? String
-          )
-        }
-      }
+      self.icons = Self.parseImageResources(dict["icons"])
       self.iarc_rating_id = dict["iarc_rating_id"] as? String
       self.id = dict["id"] as? String
       self.lang = dict["lang"] as? String
@@ -95,43 +102,24 @@
         self.orientation = OrientationLockType(rawValue: orientationStr)
       }
       self.preferRelatedApplications = dict["prefer_related_applications"] as? Bool
-      self.relatedApplications = dict["related_applications"] as? [[String: String]]
-      self.scope = dict["scope"] as? String
-      if let screenshotsArray = dict["screenshots"] as? [[String: Any]] {
-        self.screenshots = screenshotsArray.compactMap { iconDict in
-          guard let src = iconDict["src"] as? String else { return nil }
-          return ImageResource(
-            src: src,
-            sizes: iconDict["sizes"] as? String,
-            type: iconDict["type"] as? String,
-            purpose: iconDict["purpose"] as? String
-          )
-        }
+      if let relatedAppsArray = dict["related_applications"] as? [Any] {
+        self.relatedApplications = relatedAppsArray.compactMap { $0 as? [String: String] }
       }
+      self.scope = dict["scope"] as? String
+      self.screenshots = Self.parseImageResources(dict["screenshots"])
       self.shortName = dict["short_name"] as? String
-      if let shortcutsArray = dict["shortcuts"] as? [[String: Any]] {
-        self.shortcuts = shortcutsArray.compactMap { shortcutDict in
-          guard let name = shortcutDict["name"] as? String,
+      if let shortcutsArray = dict["shortcuts"] as? [Any] {
+        self.shortcuts = shortcutsArray.compactMap { entry in
+          guard let shortcutDict = entry as? [String: Any],
+            let name = shortcutDict["name"] as? String,
             let url = shortcutDict["url"] as? String
           else { return nil }
-          var icons: [ImageResource]? = nil
-          if let iconsArray = shortcutDict["icons"] as? [[String: Any]] {
-            icons = iconsArray.compactMap { iconDict in
-              guard let src = iconDict["src"] as? String else { return nil }
-              return ImageResource(
-                src: src,
-                sizes: iconDict["sizes"] as? String,
-                type: iconDict["type"] as? String,
-                purpose: iconDict["purpose"] as? String
-              )
-            }
-          }
           return WAMShortcutItem(
             name: name,
             shortName: shortcutDict["short_name"] as? String,
             description: shortcutDict["description"] as? String,
             url: url,
-            icons: icons
+            icons: Self.parseImageResources(shortcutDict["icons"])
           )
         }
       }

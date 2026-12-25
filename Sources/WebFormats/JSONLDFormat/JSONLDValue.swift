@@ -1,11 +1,11 @@
 public struct JSONLDValue: ExpressibleByNilLiteral, Sendable {
-  public let value: String
+  public let value: String?
 
-  init(_ type: JSONLDType) {
+  public init(_ type: JSONLDType) {
     self.value = type.rawValue
   }
 
   public init(nilLiteral: ()) {
-    self.value = ""
+    self.value = nil
   }
 }

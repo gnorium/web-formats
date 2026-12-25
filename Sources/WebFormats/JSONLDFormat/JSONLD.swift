@@ -47,6 +47,12 @@ public struct JSONLD: ExpressibleByDictionaryLiteral, JSONLDFormattable, @unchec
 // Convert JSONLD types to JSON
 extension JSON {
   public init(_ value: JSONLDType) { self = .string(value.rawValue) }
-  public init(_ value: JSONLDValue) { self = .string(value.value) }
+  public init(_ value: JSONLDValue) {
+    if let str = value.value {
+      self = .string(str)
+    } else {
+      self = .null
+    }
+  }
   public init(_ value: JSONLD) { self = value.properties }
 }
