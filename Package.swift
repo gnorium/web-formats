@@ -2,6 +2,16 @@
 
 import PackageDescription
 
+let serverPlatforms: [Platform] = [
+  .macOS,
+  .iOS,
+  .watchOS,
+  .tvOS,
+  .visionOS,
+  .linux,
+  .windows,
+]
+
 let package = Package(
   name: "web-formats",
   platforms: [
@@ -33,7 +43,7 @@ let package = Package(
         .enableUpcomingFeature("ExistentialAny"),
         .enableUpcomingFeature("StrictConcurrency"),
         .define("CLIENT", .when(platforms: [.wasi])),
-        .define("SERVER", .when(platforms: [.macOS, .linux, .windows])),
+        .define("SERVER", .when(platforms: serverPlatforms)),
       ]
     ),
     .target(
@@ -48,7 +58,7 @@ let package = Package(
         .enableUpcomingFeature("ExistentialAny"),
         .enableUpcomingFeature("StrictConcurrency"),
         .define("CLIENT", .when(platforms: [.wasi])),
-        .define("SERVER", .when(platforms: [.macOS, .linux, .windows])),
+        .define("SERVER", .when(platforms: serverPlatforms)),
       ]
     ),
     .target(
@@ -63,7 +73,7 @@ let package = Package(
         .enableUpcomingFeature("ExistentialAny"),
         .enableUpcomingFeature("StrictConcurrency"),
         .define("CLIENT", .when(platforms: [.wasi])),
-        .define("SERVER", .when(platforms: [.macOS, .linux, .windows])),
+        .define("SERVER", .when(platforms: serverPlatforms)),
       ]
     ),
     .target(
@@ -79,7 +89,7 @@ let package = Package(
         .enableUpcomingFeature("ExistentialAny"),
         .enableUpcomingFeature("StrictConcurrency"),
         .define("CLIENT", .when(platforms: [.wasi])),
-        .define("SERVER", .when(platforms: [.macOS, .linux, .windows])),
+        .define("SERVER", .when(platforms: serverPlatforms)),
       ]
     ),
     .testTarget(

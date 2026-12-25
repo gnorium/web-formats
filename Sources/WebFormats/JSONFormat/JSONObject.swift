@@ -4,11 +4,11 @@ public struct JSONObject: JSONFormattable, ExpressibleByDictionaryLiteral, @unch
   public let pairs: [(String, JSON)]
 
   public init(_ pairs: [(String, JSON)]) {
-    self.pairs = pairs
+    self.pairs = deduplicateJSONPairs(pairs)
   }
 
   public init(dictionaryLiteral elements: (String, JSON)...) {
-    self.pairs = elements
+    self.pairs = deduplicateJSONPairs(elements)
   }
 
   public func format() -> String {

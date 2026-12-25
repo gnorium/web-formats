@@ -31,7 +31,10 @@ Then add it to your target dependencies:
 .target(
     name: "YourTarget",
     dependencies: [
-        .product(name: "WebFormats", package: "web-formats")
+        .product(name: "JSONFormat", package: "web-formats"),
+        .product(name: "JSONLDFormat", package: "web-formats"),
+        .product(name: "JSONImportMapFormat", package: "web-formats"),
+        .product(name: "WAMFormat", package: "web-formats"),
     ]
 )
 ```
@@ -56,8 +59,8 @@ let jsonLD = script {
 // Build import map for ES modules
 let importMap = script {
     JSONImportMap(imports: [
-        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
-    ]).encodeJSON()
+        ("three", "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js")
+    ]).format()
 }.type("importmap")
 ```
 

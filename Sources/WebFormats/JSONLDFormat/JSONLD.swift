@@ -7,45 +7,34 @@ public struct JSONLD: ExpressibleByDictionaryLiteral, JSONLDFormattable, @unchec
   internal var properties: JSON
 
   public var context: String? {
-    if case .object(let pairs) = properties {
-      for (key, val) in pairs {
-        if stringEquals(key, "@context"), case .string(let str) = val { return str }
-      }
-    }
+    if case .string(let str) = self[.context] { return str }
     return nil
   }
 
   public var type: String? {
-    if case .object(let pairs) = properties {
-      for (key, val) in pairs {
-        if stringEquals(key, "@type"), case .string(let str) = val { return str }
-      }
-    }
+    if case .string(let str) = self[.type] { return str }
     return nil
   }
 
   public init(properties: JSON) {
-    self.properties = properties
+    self.properties = properties.deduplicatingObjectKeys()
   }
 
   public init(dictionaryLiteral elements: (JSONLDKey, JSON)...) {
-    self.properties = .object(elements.map { ($0.0.rawValue, $0.1) })
+    self.properties = JSON.object(elements.map { ($0.0.rawValue, $0.1) }).deduplicatingObjectKeys()
   }
 
   public subscript(key: JSONLDKey) -> JSON? {
-    if case .object(let pairs) = properties {
-      for (k, v) in pairs {
-        if stringEquals(k, key.rawValue) { return v }
-      }
-    }
-    return nil
+    self[dynamicMember: key.rawValue]
   }
 
   public subscript(dynamicMember key: String) -> JSON? {
     if case .object(let pairs) = properties {
+      var matched: JSON?
       for (k, v) in pairs {
-        if stringEquals(k, key) { return v }
+        if stringEquals(k, key) { matched = v }
       }
+      return matched
     }
     return nil
   }

@@ -16,7 +16,7 @@ public enum JSON: JSONFormattable, @unchecked Sendable {
     case .int(let num):
       return int64ToString(num)
     case .number(let num):
-      return jsonDoubleToString(num)
+      return formatJSONNumber(num)
     case .bool(let b):
       return b ? "true" : "false"
     case .null:
@@ -25,11 +25,48 @@ public enum JSON: JSONFormattable, @unchecked Sendable {
       let items = stringJoin(arr.map { $0.format() }, separator: ",")
       return "[\(items)]"
     case .object(let pairs):
+      let uniquePairs = deduplicateJSONPairs(pairs)
       let renderedPairs = stringJoin(
-        pairs.map { "\"\(jsonEscapeString($0.0))\":\($0.1.format())" }, separator: ",")
+        uniquePairs.map { "\"\(jsonEscapeString($0.0))\":\($0.1.format())" }, separator: ",")
       return "{\(renderedPairs)}"
     }
   }
+
+  /// Returns a copy with duplicate object keys resolved using last-wins
+  /// semantics (preserving first-seen key order) across nested objects and
+  /// arrays so lookup and serialization observe the same representation.
+  public func deduplicatingObjectKeys() -> JSON {
+    switch self {
+    case .object(let pairs):
+      let uniquePairs = deduplicateJSONPairs(pairs)
+      return .object(uniquePairs.map { ($0.0, $0.1.deduplicatingObjectKeys()) })
+    case .array(let items):
+      return .array(items.map { $0.deduplicatingObjectKeys() })
+    default:
+      return self
+    }
+  }
+}
+
+/// Deduplicates object key-value pairs using last-wins semantics while
+/// preserving first-seen key order. Uses byte-level `FastString` keys so it is
+/// safe in Embedded Swift (WASM).
+public func deduplicateJSONPairs(_ pairs: [(String, JSON)]) -> [(String, JSON)] {
+  guard pairs.count > 1 else { return pairs }
+  var result: [(String, JSON)] = []
+  result.reserveCapacity(pairs.count)
+  var indexByKey: [FastString: Int] = [:]
+  indexByKey.reserveCapacity(pairs.count)
+  for (key, value) in pairs {
+    let fastKey = FastString(key)
+    if let existingIndex = indexByKey[fastKey] {
+      result[existingIndex] = (key, value)
+    } else {
+      indexByKey[fastKey] = result.count
+      result.append((key, value))
+    }
+  }
+  return result
 }
 
 // Convenience constructors from Swift types
@@ -40,7 +77,7 @@ extension JSON {
   public init(_ value: Double) { self = .number(value) }
   public init(_ value: Bool) { self = .bool(value) }
   public init(_ value: [JSON]) { self = .array(value) }
-  public init(_ value: [(String, JSON)]) { self = .object(value) }
+  public init(_ value: [(String, JSON)]) { self = .object(deduplicateJSONPairs(value)) }
 
   public init(_ value: [String]) {
     self = .array(value.map { .string($0) })
@@ -85,6 +122,6 @@ extension JSON: ExpressibleByArrayLiteral {
 
 extension JSON: ExpressibleByDictionaryLiteral {
   public init(dictionaryLiteral elements: (String, JSON)...) {
-    self = .object(elements)
+    self = .object(deduplicateJSONPairs(elements))
   }
 }

@@ -8,8 +8,26 @@ public struct JSONImportMap: JSONImportMapFormattable, Sendable {
   let integrity: [(String, String)]
 
   public init(imports: [(String, String)], integrity: [(String, String)] = []) {
-    self.imports = imports
-    self.integrity = integrity
+    self.imports = Self.deduplicate(imports)
+    self.integrity = Self.deduplicate(integrity)
+  }
+
+  private static func deduplicate(_ pairs: [(String, String)]) -> [(String, String)] {
+    guard pairs.count > 1 else { return pairs }
+    var result: [(String, String)] = []
+    result.reserveCapacity(pairs.count)
+    var indexByKey: [FastString: Int] = [:]
+    indexByKey.reserveCapacity(pairs.count)
+    for (key, value) in pairs {
+      let fastKey = FastString(key)
+      if let existingIndex = indexByKey[fastKey] {
+        result[existingIndex] = (key, value)
+      } else {
+        indexByKey[fastKey] = result.count
+        result.append((key, value))
+      }
+    }
+    return result
   }
 
   public func format() -> String {
