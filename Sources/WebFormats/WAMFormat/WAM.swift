@@ -18,7 +18,7 @@
     public var preferRelatedApplications: Bool?
     public var relatedApplications: [[String: String]]?
     public var scope: String?
-    public var screenshots: [ImageResource]?
+    public var screenshots: [ScreenshotResource]?
     public var shortName: String?
     public var shortcuts: [WAMShortcutItem]?
     public var startUrl: String?
@@ -39,7 +39,7 @@
       preferRelatedApplications: Bool? = nil,
       relatedApplications: [[String: String]]? = nil,
       scope: String? = nil,
-      screenshots: [ImageResource]? = nil,
+      screenshots: [ScreenshotResource]? = nil,
       shortName: String? = nil,
       shortcuts: [WAMShortcutItem]? = nil,
       startUrl: String? = nil,
@@ -81,6 +81,24 @@
       }
     }
 
+    private static func parseScreenshotResources(_ raw: Any?) -> [ScreenshotResource]? {
+      guard let rawArray = raw as? [Any] else { return nil }
+      return rawArray.compactMap { entry in
+        guard let shotDict = entry as? [String: Any],
+          let src = shotDict["src"] as? String
+        else { return nil }
+        return ScreenshotResource(
+          src: src,
+          sizes: shotDict["sizes"] as? String,
+          type: shotDict["type"] as? String,
+          purpose: shotDict["purpose"] as? String,
+          formFactor: shotDict["form_factor"] as? String,
+          platform: shotDict["platform"] as? String,
+          label: shotDict["label"] as? String
+        )
+      }
+    }
+
     public init(dict: [String: Any]) {
       self.backgroundColor = dict["background_color"] as? String
       if let categoriesArray = dict["categories"] as? [Any] {
@@ -106,7 +124,7 @@
         self.relatedApplications = relatedAppsArray.compactMap { $0 as? [String: String] }
       }
       self.scope = dict["scope"] as? String
-      self.screenshots = Self.parseImageResources(dict["screenshots"])
+      self.screenshots = Self.parseScreenshotResources(dict["screenshots"])
       self.shortName = dict["short_name"] as? String
       if let shortcutsArray = dict["shortcuts"] as? [Any] {
         self.shortcuts = shortcutsArray.compactMap { entry in
@@ -169,12 +187,19 @@
       }
       if let scope = scope { pairs.append(("scope", .string(scope))) }
       if let screenshots = screenshots {
-        let screenshotsJSON = screenshots.map { icon -> JSON in
-          var iconPairs: [(String, JSON)] = [("src", .string(icon.src))]
-          if let sizes = icon.sizes { iconPairs.append(("sizes", .string(sizes))) }
-          if let type = icon.type { iconPairs.append(("type", .string(type))) }
-          if let purpose = icon.purpose { iconPairs.append(("purpose", .string(purpose))) }
-          return .object(iconPairs)
+        let screenshotsJSON = screenshots.map { screenshot -> JSON in
+          var shotPairs: [(String, JSON)] = [("src", .string(screenshot.src))]
+          if let sizes = screenshot.sizes { shotPairs.append(("sizes", .string(sizes))) }
+          if let type = screenshot.type { shotPairs.append(("type", .string(type))) }
+          if let purpose = screenshot.purpose { shotPairs.append(("purpose", .string(purpose))) }
+          if let formFactor = screenshot.formFactor {
+            shotPairs.append(("form_factor", .string(formFactor)))
+          }
+          if let platform = screenshot.platform {
+            shotPairs.append(("platform", .string(platform)))
+          }
+          if let label = screenshot.label { shotPairs.append(("label", .string(label))) }
+          return .object(shotPairs)
         }
         pairs.append(("screenshots", .array(screenshotsJSON)))
       }

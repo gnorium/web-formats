@@ -128,10 +128,16 @@ final class Wave16WebFormatsTests: XCTestCase {
     XCTAssertEqual(screenshots[0].sizes, "1280x720")
     XCTAssertEqual(screenshots[0].type, "image/webp")
     XCTAssertNil(screenshots[0].purpose)
+    XCTAssertNil(screenshots[0].formFactor)
+    XCTAssertNil(screenshots[0].platform)
+    XCTAssertNil(screenshots[0].label)
     XCTAssertEqual(screenshots[1].src, "/shot-2.png")
     XCTAssertNil(screenshots[1].sizes)
     XCTAssertNil(screenshots[1].type)
     XCTAssertNil(screenshots[1].purpose)
+    XCTAssertNil(screenshots[1].formFactor)
+    XCTAssertNil(screenshots[1].platform)
+    XCTAssertNil(screenshots[1].label)
   }
 
   func testWAMInitDictPreservesValidShortcutsAndNestedIconsDespiteMalformedEntries() throws {
