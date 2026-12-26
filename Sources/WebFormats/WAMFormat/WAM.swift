@@ -1,9 +1,93 @@
 #if SERVER
   import Foundation
+  #if canImport(Darwin)
+    import CoreFoundation
+  #endif
   import JSONFormat
   import WebTypes
 
   public struct WAM: WAMFormattable {
+    public struct Fingerprint: Sendable, Equatable, Hashable, JSONFormattable {
+      public let type: String
+      public let value: String
+
+      public init(type: String, value: String) {
+        self.type = type
+        self.value = value
+      }
+
+      public init?(dict: [String: Any]) {
+        guard let type = WAM.nonBlankString(dict["type"]),
+          let value = WAM.nonBlankString(dict["value"])
+        else { return nil }
+        self.type = type
+        self.value = value
+      }
+
+      public func format() -> String {
+        toJSONObject().format()
+      }
+
+      public func toJSONObject() -> JSONObject {
+        JSONObject([
+          ("type", .string(type)),
+          ("value", .string(value)),
+        ])
+      }
+    }
+
+    public struct RelatedApplication: Sendable, Equatable, Hashable, JSONFormattable {
+      public let platform: String
+      public let url: String?
+      public let id: String?
+      public let minVersion: String?
+      public let fingerprints: [Fingerprint]?
+
+      public init(
+        platform: String,
+        url: String? = nil,
+        id: String? = nil,
+        minVersion: String? = nil,
+        fingerprints: [Fingerprint]? = nil
+      ) {
+        self.platform = platform
+        self.url = url
+        self.id = id
+        self.minVersion = minVersion
+        self.fingerprints = fingerprints
+      }
+
+      public init?(dict: [String: Any]) {
+        guard let platform = WAM.nonBlankString(dict["platform"]) else { return nil }
+        let url = WAM.nonBlankString(dict["url"])
+        let id = WAM.nonBlankString(dict["id"])
+        guard url != nil || id != nil else { return nil }
+        let minVersion = WAM.nonBlankString(dict["min_version"])
+        let fingerprints = WAM.parseFingerprints(dict["fingerprints"])
+        self.platform = platform
+        self.url = url
+        self.id = id
+        self.minVersion = minVersion
+        self.fingerprints = fingerprints
+      }
+
+      public func format() -> String {
+        toJSONObject().format()
+      }
+
+      public func toJSONObject() -> JSONObject {
+        var pairs: [(String, JSON)] = [("platform", .string(platform))]
+        if let url = url { pairs.append(("url", .string(url))) }
+        if let id = id { pairs.append(("id", .string(id))) }
+        if let minVersion = minVersion { pairs.append(("min_version", .string(minVersion))) }
+        if let fingerprints = fingerprints {
+          pairs.append(
+            ("fingerprints", .array(fingerprints.map { .object($0.toJSONObject().pairs) })))
+        }
+        return JSONObject(pairs)
+      }
+    }
+
     public var backgroundColor: String?
     public var categories: [String]?
     public var description: String?
@@ -16,7 +100,7 @@
     public var name: String?
     public var orientation: OrientationLockType?
     public var preferRelatedApplications: Bool?
-    public var relatedApplications: [[String: String]]?
+    public var relatedApplications: [RelatedApplication]?
     public var scope: String?
     public var screenshots: [ScreenshotResource]?
     public var shortName: String?
@@ -37,7 +121,7 @@
       name: String? = nil,
       orientation: OrientationLockType? = nil,
       preferRelatedApplications: Bool? = nil,
-      relatedApplications: [[String: String]]? = nil,
+      relatedApplications: [RelatedApplication]? = nil,
       scope: String? = nil,
       screenshots: [ScreenshotResource]? = nil,
       shortName: String? = nil,
@@ -64,6 +148,98 @@
       self.shortcuts = shortcuts
       self.startUrl = startUrl
       self.themeColor = themeColor
+    }
+
+    private static func isASCIIWhitespace(_ byte: UInt8) -> Bool {
+      byte == 0x09 || byte == 0x0A || byte == 0x0C || byte == 0x0D || byte == 0x20
+    }
+
+    private static func trimASCIIWhitespace(_ raw: String) -> String {
+      let bytes = Array(raw.utf8)
+      var start = 0
+      while start < bytes.count && isASCIIWhitespace(bytes[start]) {
+        start += 1
+      }
+      var end = bytes.count
+      while end > start && isASCIIWhitespace(bytes[end - 1]) {
+        end -= 1
+      }
+      if start == end { return "" }
+      if start == 0 && end == bytes.count { return raw }
+      return String(decoding: bytes[start..<end], as: UTF8.self)
+    }
+
+    private static func normalizeASCIIEnumToken(_ raw: String) -> String {
+      let bytes = Array(raw.utf8)
+      var start = 0
+      while start < bytes.count && isASCIIWhitespace(bytes[start]) {
+        start += 1
+      }
+      var end = bytes.count
+      while end > start && isASCIIWhitespace(bytes[end - 1]) {
+        end -= 1
+      }
+      if start == end { return "" }
+      var normalized: [UInt8] = []
+      normalized.reserveCapacity(end - start)
+      for index in start..<end {
+        let byte = bytes[index]
+        normalized.append((byte >= 0x41 && byte <= 0x5A) ? (byte + 32) : byte)
+      }
+      return String(decoding: normalized, as: UTF8.self)
+    }
+
+    private static func nonBlankString(_ raw: Any?) -> String? {
+      guard let string = raw as? String else { return nil }
+      guard !trimASCIIWhitespace(string).utf8.isEmpty else { return nil }
+      return string
+    }
+
+    private static func parseStrictBool(_ raw: Any?) -> Bool? {
+      guard let raw else { return nil }
+      let runtimeType = type(of: raw)
+      if runtimeType == Bool.self {
+        return raw as? Bool
+      }
+      if runtimeType == Int.self || runtimeType == Int64.self || runtimeType == Int32.self
+        || runtimeType == Int16.self || runtimeType == Int8.self
+        || runtimeType == UInt.self || runtimeType == UInt64.self || runtimeType == UInt32.self
+        || runtimeType == UInt16.self || runtimeType == UInt8.self
+        || runtimeType == Double.self || runtimeType == Float.self
+      {
+        return nil
+      }
+      if let number = raw as? NSNumber {
+        #if canImport(Darwin)
+          if CFGetTypeID(number) == CFBooleanGetTypeID() {
+            return number.boolValue
+          }
+          return nil
+        #else
+          if String(cString: number.objCType) == "B" {
+            return number.boolValue
+          }
+          return nil
+        #endif
+      }
+      return nil
+    }
+
+    private static func parseFingerprints(_ raw: Any?) -> [Fingerprint]? {
+      guard let rawArray = raw as? [Any] else { return nil }
+      let parsed = rawArray.compactMap { entry -> Fingerprint? in
+        guard let fpDict = entry as? [String: Any] else { return nil }
+        return Fingerprint(dict: fpDict)
+      }
+      return parsed.isEmpty ? nil : parsed
+    }
+
+    private static func parseRelatedApplications(_ raw: Any?) -> [RelatedApplication]? {
+      guard let rawArray = raw as? [Any] else { return nil }
+      return rawArray.compactMap { entry -> RelatedApplication? in
+        guard let appDict = entry as? [String: Any] else { return nil }
+        return RelatedApplication(dict: appDict)
+      }
     }
 
     private static func parseImageResources(_ raw: Any?) -> [ImageResource]? {
@@ -106,10 +282,10 @@
       }
       self.description = dict["description"] as? String
       if let dirStr = dict["dir"] as? String {
-        self.dir = WAMTextDirection(rawValue: dirStr)
+        self.dir = WAMTextDirection(rawValue: Self.normalizeASCIIEnumToken(dirStr))
       }
       if let displayStr = dict["display"] as? String {
-        self.display = WAMDisplayMode(rawValue: displayStr)
+        self.display = WAMDisplayMode(rawValue: Self.normalizeASCIIEnumToken(displayStr))
       }
       self.icons = Self.parseImageResources(dict["icons"])
       self.iarc_rating_id = dict["iarc_rating_id"] as? String
@@ -117,12 +293,11 @@
       self.lang = dict["lang"] as? String
       self.name = dict["name"] as? String
       if let orientationStr = dict["orientation"] as? String {
-        self.orientation = OrientationLockType(rawValue: orientationStr)
+        self.orientation = OrientationLockType(
+          rawValue: Self.normalizeASCIIEnumToken(orientationStr))
       }
-      self.preferRelatedApplications = dict["prefer_related_applications"] as? Bool
-      if let relatedAppsArray = dict["related_applications"] as? [Any] {
-        self.relatedApplications = relatedAppsArray.compactMap { $0 as? [String: String] }
-      }
+      self.preferRelatedApplications = Self.parseStrictBool(dict["prefer_related_applications"])
+      self.relatedApplications = Self.parseRelatedApplications(dict["related_applications"])
       self.scope = dict["scope"] as? String
       self.screenshots = Self.parseScreenshotResources(dict["screenshots"])
       self.shortName = dict["short_name"] as? String
@@ -178,12 +353,8 @@
         pairs.append(("prefer_related_applications", .bool(preferRelatedApplications)))
       }
       if let relatedApplications = relatedApplications {
-        let appsJSON = relatedApplications.map { app -> JSON in
-          var appPairs: [(String, JSON)] = []
-          for (key, val) in app { appPairs.append((key, .string(val))) }
-          return .object(appPairs)
-        }
-        pairs.append(("related_applications", .array(appsJSON)))
+        pairs.append(
+          ("related_applications", .array(relatedApplications.map { .object($0.toJSONObject().pairs) })))
       }
       if let scope = scope { pairs.append(("scope", .string(scope))) }
       if let screenshots = screenshots {

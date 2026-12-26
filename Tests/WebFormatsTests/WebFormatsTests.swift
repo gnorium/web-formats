@@ -101,15 +101,22 @@ final class WebFormatsTests: XCTestCase {
   }
 
   func testJSONPreservesExactInt64Representation() {
+    XCTAssertTrue(JSON.IntegerLiteralType.self == Int64.self)
     XCTAssertEqual(JSON.int(0).format(), "0")
     XCTAssertEqual(JSON.int(42).format(), "42")
     XCTAssertEqual(JSON.int(-42).format(), "-42")
     XCTAssertEqual(JSON.int(Int64.max).format(), "9223372036854775807")
     XCTAssertEqual(JSON.int(Int64.min).format(), "-9223372036854775808")
 
-    // Values beyond 2^53 must stay exact through integer literal / Int64 paths.
+    // Values beyond 2^53 (and 32-bit Int) must stay exact through Int64 integer literal paths.
     let exactBigInt: JSON = 9_007_199_254_740_993
+    let exactNegBigInt: JSON = -9_007_199_254_740_993
+    let exactMaxInt: JSON = 9_223_372_036_854_775_807
+    let exactMinInt: JSON = -9_223_372_036_854_775_808
     XCTAssertEqual(exactBigInt.format(), "9007199254740993")
+    XCTAssertEqual(exactNegBigInt.format(), "-9007199254740993")
+    XCTAssertEqual(exactMaxInt.format(), "9223372036854775807")
+    XCTAssertEqual(exactMinInt.format(), "-9223372036854775808")
   }
 
   func testJSONAndJSONObjectDeduplicateDuplicateKeysLastWins() {

@@ -279,7 +279,9 @@ extension JSON: ExpressibleByFloatLiteral {
 }
 
 extension JSON: ExpressibleByIntegerLiteral {
-  public init(integerLiteral value: Int) { self = .int(Int64(value)) }
+  public typealias IntegerLiteralType = Int64
+
+  public init(integerLiteral value: Int64) { self = .int(value) }
 }
 
 extension JSON: ExpressibleByBooleanLiteral {
