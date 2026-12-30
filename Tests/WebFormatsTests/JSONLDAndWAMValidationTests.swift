@@ -86,6 +86,43 @@ final class JSONLDAndWAMValidationTests: XCTestCase {
     XCTAssertTrue(parsedAuthor["email"] is NSNull)
   }
 
+  func testJSONLDTypeRawRepresentableEqualityAndHashing() {
+    let allCases: [(JSONLDType, String)] = [
+      (.webSite, "WebSite"),
+      (.searchAction, "SearchAction"),
+      (.entryPoint, "EntryPoint"),
+      (.propertyValueSpecification, "PropertyValueSpecification"),
+      (.organization, "Organization"),
+      (.person, "Person"),
+      (.article, "Article"),
+      (.blogPosting, "BlogPosting"),
+      (.breadcrumbList, "BreadcrumbList"),
+      (.listItem, "ListItem"),
+      (.imageObject, "ImageObject"),
+      (.videoObject, "VideoObject"),
+      (.webPage, "WebPage"),
+      (.aboutPage, "AboutPage"),
+      (.contactPage, "ContactPage"),
+      (.faqPage, "FAQPage"),
+      (.profilePage, "ProfilePage"),
+      (.searchResultsPage, "SearchResultsPage"),
+    ]
+
+    var uniqueSet: Set<JSONLDType> = []
+    for (type, expectedRaw) in allCases {
+      XCTAssertEqual(type.rawValue, expectedRaw)
+      XCTAssertEqual(JSONLDType(rawValue: expectedRaw), type)
+      XCTAssertTrue(type == JSONLDType(rawValue: expectedRaw))
+      uniqueSet.insert(type)
+    }
+    XCTAssertEqual(uniqueSet.count, allCases.count)
+    XCTAssertNotEqual(JSONLDType.webSite, JSONLDType.webPage)
+
+    for invalid in ["", "website", "WebSite ", "UnknownType", "ARTICLE"] {
+      XCTAssertNil(JSONLDType(rawValue: invalid))
+    }
+  }
+
   // MARK: - WAM(dict:) per-entry array validation
 
   func testWAMInitDictPreservesValidIconsAndScreenshotsDespiteMalformedEntries() throws {
