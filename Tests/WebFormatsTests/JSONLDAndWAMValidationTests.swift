@@ -4,8 +4,8 @@ import JSONLDFormat
 import WAMFormat
 import XCTest
 
-final class Wave16WebFormatsTests: XCTestCase {
-  // MARK: - WEB-01: JSONLDValue null serialization
+final class JSONLDAndWAMValidationTests: XCTestCase {
+  // MARK: - JSONLDValue null serialization
 
   func testJSONLDValueNilLiteralSerializesAsNull() throws {
     let nilValue: JSONLDValue = nil
@@ -86,7 +86,7 @@ final class Wave16WebFormatsTests: XCTestCase {
     XCTAssertTrue(parsedAuthor["email"] is NSNull)
   }
 
-  // MARK: - WEB-02: WAM(dict:) per-entry array validation
+  // MARK: - WAM(dict:) per-entry array validation
 
   func testWAMInitDictPreservesValidIconsAndScreenshotsDespiteMalformedEntries() throws {
     let iconsInput: [Any] = [

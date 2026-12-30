@@ -2,9 +2,9 @@ import Foundation
 import WAMFormat
 import XCTest
 
-final class Wave50WAMScreenshotRoundTripTests: XCTestCase {
+final class WAMScreenshotRoundTripTests: XCTestCase {
 
-  // MARK: - F31: WAM screenshot metadata round-trip
+  // MARK: - WAM screenshot metadata round-trip
 
   func testWAMScreenshotDictRoundTripPreservesDeviceAndAccessibilityMetadata() throws {
     let rawJSON = """

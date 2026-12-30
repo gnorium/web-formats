@@ -5,8 +5,8 @@ import JSONLDFormat
 import WAMFormat
 import XCTest
 
-final class Wave58WebFormatsDeterminismAndWAMTests: XCTestCase {
-  // MARK: - F80: WASI32-safe 64-bit JSON integer literals
+final class WebFormatsDeterminismAndWAMTests: XCTestCase {
+  // MARK: - WASI32-safe 64-bit JSON integer literals
 
   func testJSONIntegerLiteralTypeIsInt64AndPreservesExact64BitValues() {
     XCTAssertTrue(JSON.IntegerLiteralType.self == Int64.self)
@@ -39,7 +39,7 @@ final class Wave58WebFormatsDeterminismAndWAMTests: XCTestCase {
     )
   }
 
-  // MARK: - F81: Deterministic UTF-8 byte-ordered Dictionary serialization
+  // MARK: - Deterministic UTF-8 byte-ordered Dictionary serialization
 
   func testFastStringDictionarySerializationIsDeterministicUTF8ByteOrder() {
     let nfd = "e\u{0301}"
@@ -173,7 +173,7 @@ final class Wave58WebFormatsDeterminismAndWAMTests: XCTestCase {
     XCTAssertEqual(formattedB, expected)
   }
 
-  // MARK: - F82: WAM enum ASCII whitespace trimming and ASCII lowercasing
+  // MARK: - WAM enum ASCII whitespace trimming and ASCII lowercasing
 
   func testWAMEnumsStripASCIIWhitespaceAndApplyASCIILowercase() throws {
     let manifest = WAM(dict: [
@@ -223,7 +223,7 @@ final class Wave58WebFormatsDeterminismAndWAMTests: XCTestCase {
     XCTAssertNil(nonASCIICase.orientation)
   }
 
-  // MARK: - F83: Typed related_applications and nested fingerprints
+  // MARK: - Typed related_applications and nested fingerprints
 
   func testWAMPreservesRelatedApplicationsWithNestedFingerprintsAndValidatesRequiredFields() throws {
     let rawJSON = """
@@ -324,7 +324,7 @@ final class Wave58WebFormatsDeterminismAndWAMTests: XCTestCase {
     XCTAssertEqual(WAM(dict: progReparsed).relatedApplications, programmatic.relatedApplications)
   }
 
-  // MARK: - F84: Strict Boolean validation for prefer_related_applications
+  // MARK: - Strict Boolean validation for prefer_related_applications
 
   func testWAMPreferRelatedApplicationsRejectsNumericValuesAndAcceptsOnlyBooleans() throws {
     let jsonCases: [(String, Bool?)] = [

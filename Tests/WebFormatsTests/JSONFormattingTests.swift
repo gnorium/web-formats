@@ -2,8 +2,8 @@ import Foundation
 import JSONFormat
 import XCTest
 
-final class Wave38JSONFormattingTests: XCTestCase {
-  // MARK: - Finding #26: Iterative Linear-Time JSON.format() & deduplicatingObjectKeys()
+final class JSONFormattingTests: XCTestCase {
+  // MARK: - Iterative Linear-Time JSON.format() & deduplicatingObjectKeys()
 
   func testDeeplyNestedArraysFormatLinearlyWithoutRecursion() {
     let depth = 5_000
