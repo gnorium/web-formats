@@ -259,17 +259,17 @@ final class JSONLDAndWAMValidationTests: XCTestCase {
 
     let relatedApps = try XCTUnwrap(wam.relatedApplications)
     XCTAssertEqual(relatedApps.count, 2)
-    XCTAssertEqual(
-      relatedApps[0],
+    let expectedPlayApp = try XCTUnwrap(
       WAM.RelatedApplication(
         platform: "play",
         url: "https://play.google.com/store/apps/details?id=com.example"
       )
     )
-    XCTAssertEqual(
-      relatedApps[1],
+    let expectedITunesApp = try XCTUnwrap(
       WAM.RelatedApplication(platform: "itunes", id: "123456789")
     )
+    XCTAssertEqual(relatedApps[0], expectedPlayApp)
+    XCTAssertEqual(relatedApps[1], expectedITunesApp)
   }
 
   func testWAMInitDictFromJSONSerializationAndNonArrayFields() throws {
@@ -302,10 +302,10 @@ final class JSONLDAndWAMValidationTests: XCTestCase {
     XCTAssertEqual(wam.shortcuts?.count, 1)
     XCTAssertEqual(wam.shortcuts?[0].name, "Lookup")
     XCTAssertEqual(wam.shortcuts?[0].icons?.map { $0.src }, ["/l.png"])
-    XCTAssertEqual(
-      wam.relatedApplications,
-      [WAM.RelatedApplication(platform: "play", id: "org.gnorium")]
+    let expectedGnoriumApp = try XCTUnwrap(
+      WAM.RelatedApplication(platform: "play", id: "org.gnorium")
     )
+    XCTAssertEqual(wam.relatedApplications, [expectedGnoriumApp])
 
     // Non-array values stay nil.
     let nonArrayWAM = WAM(dict: [

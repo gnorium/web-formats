@@ -9,17 +9,19 @@
       public let type: String
       public let value: String
 
-      public init(type: String, value: String) {
-        self.type = type
-        self.value = value
+      public init?(type: String, value: String) {
+        guard let validType = WAM.nonBlankString(type),
+          let validValue = WAM.nonBlankString(value)
+        else { return nil }
+        self.type = validType
+        self.value = validValue
       }
 
       public init?(dict: [String: Any]) {
-        guard let type = WAM.nonBlankString(dict["type"]),
-          let value = WAM.nonBlankString(dict["value"])
+        guard let type = dict["type"] as? String,
+          let value = dict["value"] as? String
         else { return nil }
-        self.type = type
-        self.value = value
+        self.init(type: type, value: value)
       }
 
       public func format() -> String {
@@ -41,32 +43,40 @@
       public let minVersion: String?
       public let fingerprints: [Fingerprint]?
 
-      public init(
+      public init?(
         platform: String,
         url: String? = nil,
         id: String? = nil,
         minVersion: String? = nil,
         fingerprints: [Fingerprint]? = nil
       ) {
-        self.platform = platform
-        self.url = url
-        self.id = id
-        self.minVersion = minVersion
-        self.fingerprints = fingerprints
+        guard let validPlatform = WAM.nonBlankString(platform) else { return nil }
+        let validURL = url.flatMap { WAM.nonBlankString($0) }
+        let validID = id.flatMap { WAM.nonBlankString($0) }
+        switch (validURL, validID) {
+        case (.none, .none):
+          return nil
+        default:
+          break
+        }
+        let validMinVersion = minVersion.flatMap { WAM.nonBlankString($0) }
+        let validFingerprints = fingerprints.flatMap { $0.isEmpty ? nil : $0 }
+        self.platform = validPlatform
+        self.url = validURL
+        self.id = validID
+        self.minVersion = validMinVersion
+        self.fingerprints = validFingerprints
       }
 
       public init?(dict: [String: Any]) {
-        guard let platform = WAM.nonBlankString(dict["platform"]) else { return nil }
-        let url = WAM.nonBlankString(dict["url"])
-        let id = WAM.nonBlankString(dict["id"])
-        guard url != nil || id != nil else { return nil }
-        let minVersion = WAM.nonBlankString(dict["min_version"])
-        let fingerprints = WAM.parseFingerprints(dict["fingerprints"])
-        self.platform = platform
-        self.url = url
-        self.id = id
-        self.minVersion = minVersion
-        self.fingerprints = fingerprints
+        guard let platform = dict["platform"] as? String else { return nil }
+        self.init(
+          platform: platform,
+          url: dict["url"] as? String,
+          id: dict["id"] as? String,
+          minVersion: dict["min_version"] as? String,
+          fingerprints: WAM.parseFingerprints(dict["fingerprints"])
+        )
       }
 
       public func format() -> String {
@@ -187,8 +197,7 @@
       return String(decoding: normalized, as: UTF8.self)
     }
 
-    private static func nonBlankString(_ raw: Any?) -> String? {
-      guard let string = raw as? String else { return nil }
+    private static func nonBlankString(_ string: String) -> String? {
       guard !trimASCIIWhitespace(string).utf8.isEmpty else { return nil }
       return string
     }

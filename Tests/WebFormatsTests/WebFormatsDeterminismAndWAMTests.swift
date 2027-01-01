@@ -278,24 +278,24 @@ final class WebFormatsDeterminismAndWAMTests: XCTestCase {
     let apps = try XCTUnwrap(firstPass.relatedApplications)
     XCTAssertEqual(apps.count, 2)
 
-    XCTAssertEqual(
-      apps[0],
+    let expectedAndroidApp = try XCTUnwrap(
       WAM.RelatedApplication(
         platform: "play",
         id: "org.gnorium.android",
         fingerprints: [
-          WAM.Fingerprint(type: "sha256_cert", value: "59:5C:88:65:FF:C4:E8:20"),
-          WAM.Fingerprint(type: "sha1_cert", value: "11:22:33"),
+          try XCTUnwrap(WAM.Fingerprint(type: "sha256_cert", value: "59:5C:88:65:FF:C4:E8:20")),
+          try XCTUnwrap(WAM.Fingerprint(type: "sha1_cert", value: "11:22:33")),
         ]
       )
     )
-    XCTAssertEqual(
-      apps[1],
+    let expectedAppleApp = try XCTUnwrap(
       WAM.RelatedApplication(
         platform: "itunes",
         url: "https://apps.apple.com/app/id123456789"
       )
     )
+    XCTAssertEqual(apps[0], expectedAndroidApp)
+    XCTAssertEqual(apps[1], expectedAppleApp)
 
     // Verify JSON round-trip preserves related applications and nested fingerprints identically.
     let serialized = firstPass.format()
@@ -306,22 +306,60 @@ final class WebFormatsDeterminismAndWAMTests: XCTestCase {
     XCTAssertEqual(secondPass.relatedApplications, firstPass.relatedApplications)
 
     // Verify programmatic initialization with fingerprints serializes and parses cleanly.
-    let programmatic = WAM(
-      relatedApplications: [
-        WAM.RelatedApplication(
-          platform: "play",
-          url: "https://play.google.com/store/apps/details?id=org.gnorium",
-          id: "org.gnorium",
-          fingerprints: [
-            WAM.Fingerprint(type: "sha256_cert", value: "DE:AD:BE:EF")
-          ]
-        )
-      ]
+    let programmaticApp = try XCTUnwrap(
+      WAM.RelatedApplication(
+        platform: "play",
+        url: "https://play.google.com/store/apps/details?id=org.gnorium",
+        id: "org.gnorium",
+        fingerprints: [
+          try XCTUnwrap(WAM.Fingerprint(type: "sha256_cert", value: "DE:AD:BE:EF"))
+        ]
+      )
     )
+    let programmatic = WAM(relatedApplications: [programmaticApp])
     let progReparsed = try XCTUnwrap(
       JSONSerialization.jsonObject(with: Data(programmatic.format().utf8)) as? [String: Any]
     )
     XCTAssertEqual(WAM(dict: progReparsed).relatedApplications, programmatic.relatedApplications)
+  }
+
+  func testWAMTypedRelatedApplicationAndFingerprintInitializersRejectInvalidEntries() throws {
+    // Typed RelatedApplication requires a nonblank platform and at least one nonblank url or id.
+    XCTAssertNil(WAM.RelatedApplication(platform: "play"))
+    XCTAssertNil(WAM.RelatedApplication(platform: "play", url: "", id: ""))
+    XCTAssertNil(WAM.RelatedApplication(platform: "play", url: "   ", id: "\t\r\n"))
+    XCTAssertNil(WAM.RelatedApplication(platform: "", id: "org.gnorium"))
+    XCTAssertNil(WAM.RelatedApplication(platform: "   ", url: "https://example.com/app"))
+
+    // Typed Fingerprint requires nonblank type and value.
+    XCTAssertNil(WAM.Fingerprint(type: "", value: "AA:BB"))
+    XCTAssertNil(WAM.Fingerprint(type: "   ", value: "AA:BB"))
+    XCTAssertNil(WAM.Fingerprint(type: "sha256_cert", value: ""))
+    XCTAssertNil(WAM.Fingerprint(type: "sha256_cert", value: " \t\n "))
+
+    // Optional blank fields and empty fingerprints normalize identically to WAM(dict:).
+    let normalized = try XCTUnwrap(
+      WAM.RelatedApplication(
+        platform: "play",
+        url: "   ",
+        id: "org.gnorium",
+        minVersion: "\t\n",
+        fingerprints: []
+      )
+    )
+    XCTAssertEqual(normalized.platform, "play")
+    XCTAssertNil(normalized.url)
+    XCTAssertEqual(normalized.id, "org.gnorium")
+    XCTAssertNil(normalized.minVersion)
+    XCTAssertNil(normalized.fingerprints)
+
+    let wam = WAM(relatedApplications: [normalized])
+    let serialized = wam.format()
+    XCTAssertEqual(serialized, #"{"related_applications":[{"platform":"play","id":"org.gnorium"}]}"#)
+    let decoded = try XCTUnwrap(
+      JSONSerialization.jsonObject(with: Data(serialized.utf8)) as? [String: Any]
+    )
+    XCTAssertEqual(WAM(dict: decoded).relatedApplications, wam.relatedApplications)
   }
 
   // MARK: - Strict Boolean validation for prefer_related_applications
