@@ -1,8 +1,6 @@
 #if SERVER
+  import CoreFoundation
   import Foundation
-  #if canImport(Darwin)
-    import CoreFoundation
-  #endif
   import JSONFormat
   import WebTypes
 
@@ -210,17 +208,10 @@
         return nil
       }
       if let number = raw as? NSNumber {
-        #if canImport(Darwin)
-          if CFGetTypeID(number) == CFBooleanGetTypeID() {
-            return number.boolValue
-          }
-          return nil
-        #else
-          if String(cString: number.objCType) == "B" {
-            return number.boolValue
-          }
-          return nil
-        #endif
+        if CFGetTypeID(number) == CFBooleanGetTypeID() {
+          return number.boolValue
+        }
+        return nil
       }
       return nil
     }
