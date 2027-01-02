@@ -1,4 +1,6 @@
-import CoreFoundation
+#if canImport(CoreFoundation)
+  import CoreFoundation
+#endif
 import Foundation
 import WAMFormat
 import XCTest
@@ -17,10 +19,12 @@ final class WAMBooleanParsingTests: XCTestCase {
       false
     )
 
-    let cfTrue: Any = kCFBooleanTrue!
-    let cfFalse: Any = kCFBooleanFalse!
-    XCTAssertEqual(WAM(dict: ["prefer_related_applications": cfTrue]).preferRelatedApplications, true)
-    XCTAssertEqual(WAM(dict: ["prefer_related_applications": cfFalse]).preferRelatedApplications, false)
+    #if canImport(CoreFoundation)
+      let cfTrue: Any = kCFBooleanTrue!
+      let cfFalse: Any = kCFBooleanFalse!
+      XCTAssertEqual(WAM(dict: ["prefer_related_applications": cfTrue]).preferRelatedApplications, true)
+      XCTAssertEqual(WAM(dict: ["prefer_related_applications": cfFalse]).preferRelatedApplications, false)
+    #endif
 
     let trueDict = try XCTUnwrap(
       JSONSerialization.jsonObject(
@@ -52,6 +56,9 @@ final class WAMBooleanParsingTests: XCTestCase {
       NSNumber(value: 1),
       NSNumber(value: Int8(0)),
       NSNumber(value: Int8(1)),
+      NSNumber(value: UInt8(0)),
+      NSNumber(value: UInt8(1)),
+      NSNumber(value: Int64(1)),
       NSNumber(value: CChar(1)),
       NSNumber(value: 1.0),
       NSNumber(value: 0.0),

@@ -1,5 +1,7 @@
 #if SERVER
-  import CoreFoundation
+  #if canImport(CoreFoundation)
+    import CoreFoundation
+  #endif
   import Foundation
   import JSONFormat
   import WebTypes
@@ -217,9 +219,25 @@
         return nil
       }
       if let number = raw as? NSNumber {
-        if CFGetTypeID(number) == CFBooleanGetTypeID() {
-          return number.boolValue
-        }
+        #if canImport(CoreFoundation)
+          if CFGetTypeID(number) == CFBooleanGetTypeID() {
+            return number.boolValue
+          }
+        #endif
+        #if !canImport(Darwin)
+          let trueBox = NSNumber(value: true)
+          let falseBox = NSNumber(value: false)
+          if number === trueBox || number === falseBox {
+            return number.boolValue
+          }
+          let boolType: AnyClass = type(of: trueBox)
+          if boolType != NSNumber.self && type(of: number) == boolType {
+            return number.boolValue
+          }
+          if String(cString: number.objCType) == "B" {
+            return number.boolValue
+          }
+        #endif
         return nil
       }
       return nil
